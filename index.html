@@ -23,7 +23,21 @@
 })();
 </script>
 <meta name="color-scheme" content="light dark">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* ===== 技术栈弹窗（首页 Tech Stack 按钮打开）===== */
+.tsbtn{display:inline-flex;align-items:center;gap:4px;margin:0;padding:3px 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:currentColor}
+.tsmask{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
+.tsbox{width:100%;max-width:520px;max-height:86vh;overflow:auto;box-sizing:border-box;padding:18px 18px 14px;border-radius:18px;background:#fbf8f1;color:#1d1a14;box-shadow:0 12px 40px rgba(0,0,0,.25);font-style:normal;text-align:left}
+.tsh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+.tsh b{font-size:19px}.tsh button{border:0;background:none;font-size:22px;line-height:1;color:#8a7a5c;cursor:pointer;padding:2px 4px}
+.tsi{margin:0 0 10px;font-size:13px;color:#6f6553;line-height:1.55}
+.tsr{padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}
+.tsr>b{display:block;font-size:14px;margin-bottom:6px}
+.tsc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.tsc span{padding:3px 9px;border-radius:99px;background:rgba(160,130,70,.14);font-size:12.5px;font-weight:600}
+.tsd{margin:0;font-size:13px;line-height:1.6;color:#5e5546}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tsbox{background:#1d1b17;color:#f1ead9}:root:not([data-theme="light"]) .tsd,:root:not([data-theme="light"]) .tsi{color:#b3a789}:root:not([data-theme="light"]) .tsr{border-color:rgba(255,255,255,.1)}:root:not([data-theme="light"]) .tsc span{background:rgba(220,190,120,.16)}}
+</style>
 
 <title>Goen Kon Japanese</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4.95 -90.31 107.61 107.61'%3E%3Cstyle%3Epath%7Bfill:%231f4fd6%7D%40media (prefers-color-scheme:dark)%7Bpath%7Bfill:%236f93ff%7D%7D%3C/style%3E%3Cpath d='M30.50 1Q23.10 1 17.60-1.75Q12.10-4.50 9.05-9.45Q6-14.40 6-21L6-52Q6-58.70 9.05-63.60Q12.10-68.50 17.60-71.25Q23.10-74 30.50-74Q37.80-74 43.25-71.25Q48.70-68.50 51.75-63.60Q54.80-58.70 54.80-52L39.80-52Q39.80-56.40 37.35-58.70Q34.90-61 30.40-61Q25.90-61 23.45-58.70Q21-56.40 21-52L21-21Q21-16.70 23.45-14.35Q25.90-12 30.40-12Q34.90-12 37.35-14.35Q39.80-16.70 39.80-21L39.80-27.30L29-27.30L29-40L54.80-40L54.80-21Q54.80-14.40 51.75-9.45Q48.70-4.50 43.25-1.75Q37.80 1 30.50 1M75.50 0L60.50 0L60.50-73L75.50-73L75.50-44.70L82.60-44.70L94.60-73L110.90-73L95.90-38.10L111.50 0L95 0L82.60-30.90L75.50-30.90'/%3E%3C/svg%3E">
@@ -647,15 +661,27 @@ html .chip{background:var(--chip);color:var(--text)}
 <body>
 <div id="app" class="wrap">
 
+  <!-- 技术栈弹窗：首页"Tech Stack"按钮打开，点背景或 × 关闭 -->
+    <div class="tsmask" v-if="techOpen" @click.self="techOpen=false"><div class="tsbox" role="dialog" aria-label="技术栈">
+        <div class="tsh"><b>Tech Stack · 技术栈</b><button type="button" @click="techOpen=false" aria-label="关闭">×</button></div>
+        <p class="tsi">这个网站用到的技术：前端 = 你看到、点到的页面；后端 = 背后存数据、管登录的服务器。</p>
+        <div class="tsr"><b>前端</b><p class="tsc"><span>Vue 3</span><span>HTML / CSS / JavaScript</span><span>单文件 index.html</span></p><p class="tsd">整个网站就是一个 index.html，Vue 3 直接从 CDN 引入、不用打包。N2 词汇、同义词、语法、文章、缅甸语翻译都写在这一个文件里；另有 dict.json 词典给搜索和查词用。</p></div>
+        <div class="tsr"><b>浏览器能力</b><p class="tsc"><span>Speech Synthesis</span><span>localStorage</span></p><p class="tsd">发音用浏览器自带的日语系统语音（Speech Synthesis）；缅甸语开关这类小设置记在浏览器的 localStorage 里。</p></div>
+        <div class="tsr"><b>后端</b><p class="tsc"><span>Node.js</span><span>Express 5</span><span>TypeScript</span><span>Drizzle ORM</span></p><p class="tsd">服务器程序，相当于"柜台"：负责 Google 登录、收藏本、"已学会"标记、首页的用户人数。网页把请求送过来，它查数据库再把结果送回去。</p></div>
+        <div class="tsr"><b>登录</b><p class="tsc"><span>Google 登录</span><span>JWT</span></p><p class="tsd">用 Google 账号登录；登录后发一张"电子通行证"（JWT）给浏览器，以后每次请求带上它，服务器就知道你是谁。</p></div>
+        <div class="tsr"><b>数据库</b><p class="tsc"><span>PostgreSQL</span><span>Neon（云端）</span></p><p class="tsd">"仓库"：存用户账号和收藏。只存你收藏了哪些词，词库本身在前端页面里。</p></div>
+        <div class="tsr"><b>部署</b><p class="tsc"><span>GitHub</span><span>Vercel</span><span>Cloudflare DNS</span></p><p class="tsd">代码放在 GitHub，一推送 Vercel 就自动上线；前端和后端都在 Vercel 上（后端是 Serverless：有人访问时才启动，所以久没人用时第一次会慢几秒）。域名 goenkon.com 由 Cloudflare 管理。</p></div>
+        <div class="tsr"><b>测试</b><p class="tsc"><span>Vitest</span><span>Supertest</span><span>PGlite</span></p><p class="tsd">后端每个接口都有自动测试：在内存里起一个临时数据库，模拟请求，检查回复对不对，改代码后一跑就知道有没有改坏。</p></div>
+    </div></div>
   <!-- ===== HOME ===== -->
   <template v-if="route==='home'">
     <div class="glow" aria-hidden="true"></div>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v131 · Updated 2026-11-21 18:25<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v132 · Updated 2026-12-18 22:15<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
-          <div class="tagline">I can do all things.<button class="favhome" type="button" v-if="favOn" @click="go('fav')" aria-label="收藏本" title="收藏本"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.4L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg><span>{{ T('收藏本','သိမ်းထားသည်များ') }}</span></button></div>
+          <div class="tagline"><button class="tsbtn" type="button" @click="techOpen=true">Tech Stack · 技术栈 ›</button><button class="favhome" type="button" v-if="favOn" @click="go('fav')" aria-label="收藏本" title="收藏本"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.4L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg><span>{{ T('收藏本','သိမ်းထားသည်များ') }}</span></button></div>
         </div>
         <word-search></word-search>
       </div>
@@ -11078,7 +11104,7 @@ const loadGsi = () => new Promise((ok,no)=>{
 });
 let gsiReady=false, favToastT=0; const favBusy={};
 Vue.createApp({
-  data(){ const p=parse(); return { userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
+  data(){ const p=parse(); return { techOpen:false, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
     /* N3 页：n3vocab = N3 词表（2046 词）；n3Cats = 分类标签（N3 语法/动词/名词/形容词/副词·其他，再加上能对上的叠词等）；
        n3Cat 当前分类、n3Page 当前页、n3q 搜索框 */
     n3vocab, n3Cats:{gram:'N3 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'},
