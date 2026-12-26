@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>try{if(localStorage.getItem('jlpt-skin')!=='washi')document.documentElement.classList.add('moran')}catch(e){document.documentElement.classList.add('moran')}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* iPad 横屏修复：部分 iPad 浏览器（如 Chrome）横屏时布局视口只有约 900px，页面挤在左边、右边空一大截。
@@ -656,6 +657,69 @@ html .glv.n3{background:var(--blue);color:#fff}   /* N3 角标：朱红底（N2 
 html .play{background:var(--blue);color:#fff;box-shadow:none}        /* 朗读按钮用朱红，和印章呼应 */
 html .play.lt{background:var(--chip);color:var(--blue)}
 html .chip{background:var(--chip);color:var(--text)}
+
+/* ==========================================================================
+   「柔和莫兰迪」皮肤（html 上有 moran 类时生效，默认皮肤）
+   配色：暖灰米底 #f2efe9 + 奶白卡片 #fbfaf7 + 灰棕字 #3e3a36
+         主色 鼠尾草绿 #6e8b7d（深 #4f6b5d / 浅 #dfe7e2），辅色 灰玫瑰 #efe1df / #7a4c47
+   低饱和、低对比的颜色长时间看不刺眼；层次靠"米底 → 奶白卡片 → 浅灰例句框"三层明度区分。
+   选择器写成 html.moran …，比和纸的 html … 多一个类，所以会覆盖和纸的同名规则。
+   ========================================================================== */
+html.moran{
+  --bg:#f2efe9;--card:#fbfaf7;--card2:#f2efe9;--text:#3e3a36;--sub:#6f6a64;--line:#e4dfd6;
+  --edge:rgba(62,58,54,.07);--shadow:none;--glow:transparent;
+  --ico:#4f6b5d;--ico-bg:#dfe7e2;--ico-ring:#c9d6ce;--numc:rgba(79,107,93,.12);
+  --blue:#5f7a6d;              /* 原"朱红"的位置 → 鼠尾草绿（深一点，小字也看得清） */
+  --chip:#ebe6dd;--greige:#e8e3da;--pager-t:#4f6b5d;
+  --gold:#f2efe9;--tab:#e8e3da;--tab-t:#3e3a36;--t1:#efebe4;--t2:#f2efe9;--t3:#ebe6dd;--cp-bg:#e8e3da;--cp-t:#3e3a36;
+  --sage:#6e8b7d;--sage-d:#4f6b5d;--sage-l:#dfe7e2;--rose:#efe1df;--rose-t:#7a4c47;
+}
+/* 和纸专属的装饰：右下角圆相、顶部纸面高光 → 莫兰迪里不要 */
+html.moran body::after{display:none}
+html.moran .glow{display:none}
+
+/* ---------- 首页 ---------- */
+html.moran .tagline{color:#5c5650}
+html.moran .badge{transform:none;border-radius:8px;border:0;background:var(--sage-l);color:var(--sage-d);font-family:var(--font);letter-spacing:.04em}
+html.moran .mm-btn{border-color:#cfc8bc;color:var(--text);border-radius:999px}
+html.moran .mm-btn.on{background:var(--sage);border-color:var(--sage);color:#fff}
+html.moran .favhome{border-color:#cfc8bc;color:var(--text);background:var(--card)}
+html.moran .search{border-bottom-color:#cfc8bc}
+html.moran .search:focus{border-bottom-color:var(--sage)}
+html.moran .ws-pop{border-radius:14px;border-color:var(--line);box-shadow:0 10px 28px rgba(62,58,54,.10)}
+/* 首页模块列表：粗墨线 → 柔和的浅线；编号用鼠尾草绿，右边日文大字用很浅的米灰 */
+html.moran .grid{border-top:1px solid #d9d2c6}
+html.moran .grid .tile:last-child{border-bottom:1px solid #d9d2c6}
+html.moran .grid .tile{border-bottom-color:var(--line)}
+html.moran .grid .tile:hover{background:rgba(110,139,125,.06)}
+html.moran .tile .jp{color:#d9d2c6}
+
+/* ---------- 二级 / 三级页面 ---------- */
+/* 卡片：奶白、大圆角、几乎看不见的边线（靠底色和卡片的明度差分层） */
+html.moran .card,html.moran .tile:not(.grid .tile){border-radius:18px;border-color:#ebe6dd}
+html.moran .ex{border-radius:12px}
+/* 分类筛选：胶囊按钮；未选中奶白底，选中鼠尾草绿底白字 */
+html.moran .seg{background:none;border-radius:0;gap:8px}
+html.moran .seg button{background:var(--card);border-radius:999px;color:var(--text)}
+html.moran .seg button .n{color:var(--sub);opacity:1}
+/* 所有"选中"状态：和纸是墨黑底 → 莫兰迪改成鼠尾草绿底，柔和不刺眼 */
+html.moran .tog.on,html.moran .seg button.on,html.moran .gsim button.on,html.moran .vb-tag.g1,html.moran .vb-to.g1,html.moran .vb-sn,
+html.moran .vb-pick button.on,html.moran .vb-quick button.on,html.moran .vb-cands button.on,html.moran .vb-idx button.on{background:var(--sage);color:#fff}
+html.moran .seg button.on .n{color:rgba(255,255,255,.8)}
+html.moran .vb-pick button.on rt,html.moran .vb-quick button.on rt,html.moran .vb-cands button.on rt,html.moran .gsim button.on rt{color:#fff}
+/* 等级角标：N2 鼠尾草深绿，N3 灰玫瑰 */
+html.moran .glv.n2{background:var(--sage-d);color:#fff}
+html.moran .glv.n3{background:var(--rose);color:var(--rose-t)}
+/* 朗读按钮：浅绿底 + 深绿图标（设计稿同款） */
+html.moran .play{background:var(--sage-l);color:var(--sage-d)}
+html.moran .play.lt{background:var(--chip);color:var(--sage-d)}
+/* 优先级标签：必读 = 灰玫瑰，优先 = 米灰，推荐 = 细边框 */
+html.moran .pri.p1{background:var(--rose);color:var(--rose-t)}
+html.moran .pri.p2{background:var(--greige);color:#5c5650}
+/* 翻页按钮：奶白小块 */
+html.moran .pager .pg,html.moran .pager .pick{background:var(--card);border-color:var(--line);color:var(--sage-d)}
+/* 皮肤切换按钮 */
+.skinbtn{margin-left:6px}
 </style>
 </head>
 <body>
@@ -677,10 +741,10 @@ html .chip{background:var(--chip);color:var(--text)}
   <template v-if="route==='home'">
     <div class="glow" aria-hidden="true"></div>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v132 · Updated 2026-12-18 22:15<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v133 · Updated 2026-12-26 13:54<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
-          <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
+          <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn skinbtn" type="button" @click="skin = skin==='washi' ? 'moran' : 'washi'" :title="'切换皮肤'" aria-label="切换皮肤"><span>{{ skin==='washi' ? '莫兰迪' : '和紙' }}</span></button><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
           <div class="tagline"><button class="tsbtn" type="button" @click="techOpen=true">Tech Stack · 技术栈 ›</button><button class="favhome" type="button" v-if="favOn" @click="go('fav')" aria-label="收藏本" title="收藏本"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.4L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg><span>{{ T('收藏本','သိမ်းထားသည်များ') }}</span></button></div>
         </div>
         <word-search></word-search>
@@ -11104,7 +11168,7 @@ const loadGsi = () => new Promise((ok,no)=>{
 });
 let gsiReady=false, favToastT=0; const favBusy={};
 Vue.createApp({
-  data(){ const p=parse(); return { techOpen:false, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
+  data(){ const p=parse(); return { skin:(()=>{ try{ return localStorage.getItem('jlpt-skin')==='washi' ? 'washi' : 'moran'; }catch(_){ return 'moran'; } })(), techOpen:false, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
     /* N3 页：n3vocab = N3 词表（2046 词）；n3Cats = 分类标签（N3 语法/动词/名词/形容词/副词·其他，再加上能对上的叠词等）；
        n3Cat 当前分类、n3Page 当前页、n3q 搜索框 */
     n3vocab, n3Cats:{gram:'N3 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'},
@@ -11223,7 +11287,13 @@ Vue.createApp({
     pagedArt(){ const p=Math.min(this.artPage,this.artPages); return this.articles.slice((p-1)*10, p*10); },
     pagedSyn(){ const p=Math.min(this.synPage,this.synPages); return this.filteredSyn.slice((p-1)*10, p*10); }
   },
-  watch:{ mmOn(v){ try{localStorage.setItem('mmOn',v?'1':'0')}catch(e){} document.documentElement.classList.toggle('my-on',v); }, nq(){ this.n2Page=1; }, n2Cat(){ this.n2Page=1; }, n3q(){ this.n3Page=1; }, n3Cat(){ this.n3Page=1; }, favCat(){ this.favPage=1; }, favLevel(){ this.favCat='all'; this.favPage=1; }, q(){ this.synPage=1; }, synCat(){ this.synPage=1; }, gq(){ this.gramPage=1; }, gramCat(){ this.gramPage=1; } },
+  watch:{
+    /* 皮肤：moran = 柔和莫兰迪（默认），washi = 和紙と墨。immediate：页面一加载就执行一次 */
+    skin:{ immediate:true, handler(v){
+      document.documentElement.classList.toggle('moran', v!=='washi');   // 不是和纸就加 moran 类
+      try{ localStorage.setItem('jlpt-skin', v); }catch(_){}              // 记住选择，下次打开还是它
+    } },
+    mmOn(v){ try{localStorage.setItem('mmOn',v?'1':'0')}catch(e){} document.documentElement.classList.toggle('my-on',v); }, nq(){ this.n2Page=1; }, n2Cat(){ this.n2Page=1; }, n3q(){ this.n3Page=1; }, n3Cat(){ this.n3Page=1; }, favCat(){ this.favPage=1; }, favLevel(){ this.favCat='all'; this.favPage=1; }, q(){ this.synPage=1; }, synCat(){ this.synPage=1; }, gq(){ this.gramPage=1; }, gramCat(){ this.gramPage=1; } },
   methods:{
     rb(s){ return ruby(esc(s)); },
     setPage(p){ if(!p||p<1||p>this.synPages) return; this.synPage=p; window.scrollTo({top:0,behavior:this.smooth()}); },
