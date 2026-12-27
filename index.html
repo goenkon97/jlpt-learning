@@ -720,6 +720,24 @@ html.moran .pri.p2{background:var(--greige);color:#5c5650}
 html.moran .pager .pg,html.moran .pager .pick{background:var(--card);border-color:var(--line);color:var(--sage-d)}
 /* 皮肤切换按钮 */
 .skinbtn{margin-left:6px}
+
+/* ===== AI 语音包 ===== */
+.vpbtn{display:inline-flex;align-items:center;gap:5px;margin-left:14px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font:600 13px/1 var(--font);cursor:pointer;vertical-align:middle}
+.vpbtn .vpdot{font-size:11px;color:var(--sub);font-weight:500}
+.vpack{margin:14px 0 6px;padding:16px 18px}
+.vp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vp-h b{font-size:16px}
+.vp-x{width:36px;height:36px;border:0;background:none;color:var(--sub);font-size:22px;cursor:pointer}
+.vp-d{margin:6px 0 10px;font-size:13px;line-height:1.7;color:var(--sub)}
+.vp-bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.vp-bar i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .3s}
+.vp-s{margin:8px 0 0;font-size:13px;color:var(--text)}
+.vp-e{margin:6px 0 0;font-size:13px;color:#b45309}
+.vp-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.vp-go{height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 14px/1 var(--font);cursor:pointer}
+.vp-del{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--sub);font:500 13px/1 var(--font);cursor:pointer}
+.vp-ok{font-size:14px;font-weight:600;color:var(--blue)}
+.vp-n{margin:10px 0 0;font-size:12px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -730,7 +748,8 @@ html.moran .pager .pg,html.moran .pager .pick{background:var(--card);border-colo
         <div class="tsh"><b>Tech Stack · 技术栈</b><button type="button" @click="techOpen=false" aria-label="关闭">×</button></div>
         <p class="tsi">这个网站用到的技术：前端 = 你看到、点到的页面；后端 = 背后存数据、管登录的服务器。</p>
         <div class="tsr"><b>前端</b><p class="tsc"><span>Vue 3</span><span>HTML / CSS / JavaScript</span><span>单文件 index.html</span></p><p class="tsd">整个网站就是一个 index.html，Vue 3 直接从 CDN 引入、不用打包。N2 词汇、同义词、语法、文章、缅甸语翻译都写在这一个文件里；另有 dict.json 词典给搜索和查词用。</p></div>
-        <div class="tsr"><b>浏览器能力</b><p class="tsc"><span>Speech Synthesis</span><span>localStorage</span></p><p class="tsd">发音用浏览器自带的日语系统语音（Speech Synthesis）；缅甸语开关这类小设置记在浏览器的 localStorage 里。</p></div>
+        <div class="tsr"><b>浏览器能力</b><p class="tsc"><span>Web Audio</span><span>IndexedDB</span><span>Speech Synthesis</span><span>localStorage</span></p><p class="tsd">IndexedDB 是浏览器里的"小仓库"，离线语音包存在这里；Web Audio 负责快速播放 AI 语音；没下载的发音用系统语音（Speech Synthesis）；缅甸语开关这类小设置记在 localStorage 里。</p></div>
+        <div class="tsr"><b>AI 语音</b><p class="tsc"><span>Edge TTS</span><span>MeCab / UniDic</span><span>Python</span><span>Cloudflare R2</span></p><p class="tsd">用微软 Edge TTS（日语女声 Nanami）把每个单词、例句、语法、动词变形生成 mp3，按文字算出编号命名，存到 Cloudflare R2（audio.goenkon.com/ja）；生成前用 MeCab 词典核对汉字读音，对不上的地方改用假名。网页下载成离线语音包。</p></div>
         <div class="tsr"><b>后端</b><p class="tsc"><span>Node.js</span><span>Express 5</span><span>TypeScript</span><span>Drizzle ORM</span></p><p class="tsd">服务器程序，相当于"柜台"：负责 Google 登录、收藏本、"已学会"标记、首页的用户人数。网页把请求送过来，它查数据库再把结果送回去。</p></div>
         <div class="tsr"><b>登录</b><p class="tsc"><span>Google 登录</span><span>JWT</span></p><p class="tsd">用 Google 账号登录；登录后发一张"电子通行证"（JWT）给浏览器，以后每次请求带上它，服务器就知道你是谁。</p></div>
         <div class="tsr"><b>数据库</b><p class="tsc"><span>PostgreSQL</span><span>Neon（云端）</span></p><p class="tsd">"仓库"：存用户账号和收藏。只存你收藏了哪些词，词库本身在前端页面里。</p></div>
@@ -741,14 +760,34 @@ html.moran .pager .pg,html.moran .pager .pick{background:var(--card);border-colo
   <template v-if="route==='home'">
     <div class="glow" aria-hidden="true"></div>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v133 · Updated 2026-12-26 13:54<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v134 · Updated 2026-12-27 11:22<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn skinbtn" type="button" @click="skin = skin==='washi' ? 'moran' : 'washi'" :title="'切换皮肤'" aria-label="切换皮肤"><span>{{ skin==='washi' ? '莫兰迪' : '和紙' }}</span></button><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
-          <div class="tagline"><button class="tsbtn" type="button" @click="techOpen=true">Tech Stack · 技术栈 ›</button><button class="favhome" type="button" v-if="favOn" @click="go('fav')" aria-label="收藏本" title="收藏本"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.4L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg><span>{{ T('收藏本','သိမ်းထားသည်များ') }}</span></button></div>
+          <div class="tagline"><button class="tsbtn" type="button" @click="techOpen=true">Tech Stack · 技术栈 ›</button><button class="vpbtn" type="button" @click="vpToggle" :aria-expanded="vpOpen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg><span>{{ T('AI 语音','AI အသံ') }}</span><span class="vpdot" v-if="vpack.local">{{ vpPct }}%</span></button><button class="favhome" type="button" v-if="favOn" @click="go('fav')" aria-label="收藏本" title="收藏本"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.4L5.5 21V4.5a1 1 0 0 1 1-1z"/></svg><span>{{ T('收藏本','သိမ်းထားသည်များ') }}</span></button></div>
         </div>
         <word-search></word-search>
       </div>
+    </div>
+
+    <!-- AI 语音包面板：下载后所有发音都用 AI 语音（本机播放），没下载的用系统语音 -->
+    <div class="vpack card" v-if="vpOpen">
+      <div class="vp-h"><b>{{ T('AI 语音包 · 离线朗读','AI အသံထုပ် · အော့ဖ်လိုင်း') }}</b><button type="button" class="vp-x" @click="vpOpen=false" :aria-label="T('关闭','ပိတ်ရန်')">×</button></div>
+      <p class="vp-d">{{ T('下载后，单词、例句、语法、动词变形等所有 ▶ 都用 AI 日语女声朗读，读音更自然，没网也能用。没下载的部分照常用手机自带的语音。语音存在这台设备上，不同设备要各自下载。','ဒေါင်းလုဒ်လုပ်ပြီးရင် စကားလုံး၊ ဥပမာ၊ သဒ္ဒါ စတဲ့ ▶ အားလုံးကို AI ဂျပန် အမျိုးသမီးအသံနဲ့ ဖတ်ပေးပါမယ်။ အင်တာနက်မရှိလည်း သုံးနိုင်ပါတယ်။ ဒေါင်းမထားတဲ့အပိုင်းကို ဖုန်းရဲ့ အသံနဲ့ပဲ ဖတ်ပါမယ်။ စက်တစ်ခုချင်းစီမှာ သီးသန့် ဒေါင်းရပါမယ်။') }}</p>
+      <template v-if="vpack.ready===false && !vpack.local"><p class="vp-s">{{ T('语音包还在准备中（服务器上还没有语音文件），现在先用系统语音。','အသံထုပ်ကို ပြင်ဆင်နေဆဲပါ။ လောလောဆယ် စနစ်အသံကို သုံးပါမယ်။') }}</p></template>
+      <template v-else>
+        <div class="vp-bar"><i :style="{width:vpPct+'%'}"></i></div>
+        <p class="vp-s">{{ T('已下载','ဒေါင်းပြီး') }} {{ vpack.local }}<template v-if="vpack.total"> / {{ vpack.total }}</template> · {{ vpPct }}%<template v-if="vpack.size"> · {{ T('全部约','စုစုပေါင်း') }} {{ Math.round(vpack.size/1048576) }} MB</template></p>
+        <p class="vp-e" v-if="vpack.err==='net'">{{ T('连不上语音服务器，请检查网络后再试。','အသံဆာဗာကို ချိတ်မရပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်ကြိုးစားပါ။') }}</p>
+        <p class="vp-e" v-else-if="vpack.err">{{ T('有 '+vpack.err+' 个没下载成功，再点一次「继续下载」即可。',vpack.err+' ခု မအောင်မြင်ပါ။ 「ဆက်ဒေါင်းရန်」ကို ထပ်နှိပ်ပါ။') }}</p>
+        <div class="vp-act">
+          <button type="button" class="vp-go" v-if="vpack.running" @click="vpStop">{{ T('暂停','ခဏရပ်') }}</button>
+          <button type="button" class="vp-go" v-else-if="!vpack.total || vpack.local<vpack.total" @click="vpStart">{{ vpack.local ? T('继续下载','ဆက်ဒေါင်းရန်') : T('下载语音包','အသံထုပ် ဒေါင်းရန်') }}</button>
+          <span class="vp-ok" v-else>✓ {{ T('已全部下载','အားလုံး ဒေါင်းပြီး') }}</span>
+          <button type="button" class="vp-del" v-if="vpack.local && !vpack.running" @click="vpDelete">{{ T('删除语音包','အသံထုပ် ဖျက်ရန်') }}</button>
+        </div>
+        <p class="vp-n">{{ T('建议连 Wi-Fi 下载。iPhone 上把网站「添加到主屏幕」，语音包更不容易被系统清掉。','Wi-Fi နဲ့ ဒေါင်းဖို့ အကြံပြုပါတယ်။ iPhone မှာ ဝဘ်ဆိုက်ကို ပင်မမျက်နှာပြင်ထဲ ထည့်ထားရင် အသံထုပ် မပျက်လွယ်ပါ။') }}</p>
+      </template>
     </div>
 
     <div class="grid">
@@ -10655,22 +10694,274 @@ if('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.ad
 let PLAY_BTN=null, PLAY_TAP=null, PLAY_TIMER=null;
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.play'); PLAY_TAP=b?{b,t:Date.now()}:null; },true);
 function playOff(){ if(PLAY_BTN) PLAY_BTN.classList.remove('speaking'); PLAY_BTN=null; clearInterval(PLAY_TIMER); }
-function speakJa(t){
-  if(!('speechSynthesis' in window)) return;
-  const tap = PLAY_TAP && Date.now()-PLAY_TAP.t<800 ? PLAY_TAP.b : null; PLAY_TAP=null;
-  if(tap && tap===PLAY_BTN){ speechSynthesis.cancel(); playOff(); return; }   /* 正在读的按钮再点一次：停止 */
-  speechSynthesis.cancel(); playOff();
-  const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=.95; u.pitch=1;
-  const v=bestVoice(); if(v) u.voice=v;
-  if(tap){
-    PLAY_BTN=tap; tap.classList.add('speaking');
-    const end=()=>{ if(PLAY_BTN===tap) playOff(); };
-    u.onend=end; u.onerror=end;
+/* ======================================================================
+   AI 语音（日语女声 Nanami，用微软 Edge TTS 预先生成的 mp3）
+   ----------------------------------------------------------------------
+   整体思路（和英语站一样）：
+   1. 网站里每一句要朗读的文字，都事先生成了一个 mp3，文件名 = 这句文字算出来的编号
+      （FNV-1a 哈希，16 位十六进制），放在 Cloudflare R2：audio.goenkon.com/ja/编号.mp3
+   2. 用户在首页点「AI 语音包 → 下载」，把所有 mp3 存进这台设备的 IndexedDB
+      （浏览器里的"小仓库"，关掉网页也还在）
+   3. 点 ▶ 朗读时：先算出编号 → 本机有这个 mp3 就用 Web Audio 播放（iPhone 上启动最快）；
+      本机没有 → 照旧用系统自带的日语语音。没下载的从来不走网络，所以不会卡。
+   ====================================================================== */
+const AUDB = 'https://audio.goenkon.com/ja/';          // 语音文件所在的地址（R2 桶里的 ja/ 目录）
+const CLIP_DB = 'jlpt_clips';                           // IndexedDB 数据库名
+const CLIP_LS = 'jlpt_clip_ids';                        // localStorage：本机已下载的编号（逗号分隔）
+
+/* 编号算法：先把文字规范化（统一 Unicode 写法、去掉空白），再算 FNV-1a 64 位哈希。
+   生成 mp3 的 Python 脚本（audio/build_list.py）用的是一模一样的算法，两边才能对上。 */
+const clipKey = t => String(t).normalize('NFC').replace(/\s+/g, '');
+const fnv64 = s => {
+  let x = 0xcbf29ce484222325n;                          // 64 位，用 BigInt（普通数字只有 53 位精度）
+  for (const b of new TextEncoder().encode(s)) {        // 按 UTF-8 字节逐个处理
+    x ^= BigInt(b);
+    x = (x * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return x.toString(16).padStart(16, '0');
+};
+const clipId = t => fnv64(clipKey(t));
+
+/* ---------- IndexedDB：一个叫 c 的仓库，键 = 编号，值 = mp3 的原始字节 ---------- */
+let IDB_P = null;
+function idbOpen() {
+  if (IDB_P) return IDB_P;
+  IDB_P = new Promise((res, rej) => {
+    const q = indexedDB.open(CLIP_DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('c');   // 第一次打开时建仓库
+    q.onsuccess = () => {
+      const db = q.result;
+      db.onversionchange = () => { try { db.close(); } catch (e) {} IDB_P = null; };
+      res(db);
+    };
+    q.onerror = () => { IDB_P = null; rej(q.error); };
+  });
+  return IDB_P;
+}
+function idbGet(id) {
+  return idbOpen().then(db => new Promise((res, rej) => {
+    const r = db.transaction('c').objectStore('c').get(id);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+}
+function idbPut(pairs) {                                // 一次存一批：[[编号, 字节], ...]
+  return idbOpen().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('c', 'readwrite');
+    const st = tx.objectStore('c');
+    pairs.forEach(p => st.put(p[1], p[0]));
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error || new Error('abort'));
+  }));
+}
+function idbKeys() {
+  return idbOpen().then(db => new Promise((res, rej) => {
+    const r = db.transaction('c').objectStore('c').getAllKeys();
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+}
+async function idbDrop() {                              // 删除整个语音包
+  try { (await idbOpen()).close(); } catch (e) {}
+  IDB_P = null;
+  await new Promise(res => {
+    const q = indexedDB.deleteDatabase(CLIP_DB);
+    q.onsuccess = q.onerror = q.onblocked = () => res();
+  });
+}
+
+/* ---------- 本机已下载的编号 ----------
+   页面一打开就先从 localStorage 读出来（同步、立刻可用），这样第一次点 ▶ 就能用 AI 语音；
+   稍后再和 IndexedDB 里真实的数据对一次账（以 IndexedDB 为准）。 */
+const LOC = new Set((() => {
+  try { return (localStorage.getItem(CLIP_LS) || '').split(',').filter(Boolean); }
+  catch (e) { return []; }
+})());
+let locSaveT = 0;
+function saveLoc(now) {                                 // 写 localStorage 不用太频繁：最多 2 秒一次
+  clearTimeout(locSaveT);
+  const w = () => { try { localStorage.setItem(CLIP_LS, [...LOC].join(',')); } catch (e) {} };
+  if (now) w(); else locSaveT = setTimeout(w, 2000);
+}
+
+/* 语音包的状态：交给 Vue 做成响应式，首页的面板直接显示它（下载进度会实时刷新） */
+const VPACK = Vue.reactive({
+  total: 0,          // 服务器上一共有多少条语音（来自 manifest.txt）
+  local: LOC.size,   // 本机已下载多少条
+  size: 0,           // 全部语音的总大小（字节，来自 manifest.txt 第一行 #size）
+  running: false,    // 正在下载
+  err: '',           // 出错提示
+  ready: null        // 服务器上的语音包：null = 还没检查，true = 有，false = 还没有
+});
+setTimeout(() => {
+  idbKeys().then(ks => {
+    LOC.clear();
+    ks.forEach(k => LOC.add(k));
+    VPACK.local = LOC.size;
+    saveLoc(true);
+  }).catch(() => {});
+}, 800);
+
+/* 读服务器上的清单 manifest.txt：第一行「#size 字节数」，后面每行一个编号 */
+async function vpManifest() {
+  const r = await fetch(AUDB + 'manifest.txt?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' });
+  if (!r.ok) throw new Error('manifest ' + r.status);
+  const lines = (await r.text()).split(/\s*\n\s*/).filter(Boolean);
+  const sz = lines[0] && lines[0].startsWith('#size') ? +lines.shift().split(/\s+/)[1] || 0 : 0;
+  return { ids: lines.filter(l => !l.startsWith('#')), size: sz };
+}
+function vpCheck() {                                    // 打开面板时检查一下服务器上有没有语音包
+  vpManifest()
+    .then(m => { VPACK.total = m.ids.length; VPACK.size = m.size; VPACK.ready = m.ids.length > 0; })
+    .catch(() => { VPACK.ready = false; });
+}
+
+/* 下载语音包：只下载本机还没有的；24 条同时下（文件很小，慢在"一个一个请求"，不在网速），
+   每攒够 40 条存一次 IndexedDB。点「暂停」就让下载的循环停下，已下载的保留。 */
+async function vpStart() {
+  if (VPACK.running) return;
+  VPACK.running = true;
+  VPACK.err = '';
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}  // 请浏览器别轻易清掉
+  try {
+    const m = await vpManifest();
+    VPACK.total = m.ids.length;
+    VPACK.size = m.size;
+    VPACK.ready = m.ids.length > 0;
+    const todo = m.ids.filter(id => !LOC.has(id));
+    let next = 0, fails = 0, buf = [];
+    const flush = async () => {
+      if (!buf.length) return;
+      const batch = buf; buf = [];
+      await idbPut(batch);
+      batch.forEach(p => LOC.add(p[0]));
+      VPACK.local = LOC.size;
+      saveLoc();
+    };
+    const worker = async () => {
+      while (VPACK.running && next < todo.length) {
+        const id = todo[next++];
+        try {
+          const r = await fetch(AUDB + id + '.mp3', { cache: 'reload' });   // reload：不用浏览器的旧缓存
+          if (!r.ok) throw new Error(r.status);
+          buf.push([id, await r.arrayBuffer()]);
+          if (buf.length >= 40) await flush();
+        } catch (e) { fails++; }
+      }
+    };
+    await Promise.all(Array.from({ length: 24 }, worker));
+    await flush();
+    saveLoc(true);
+    if (fails) VPACK.err = fails + '';                 // 面板里显示"有 N 个没下载成功，再点一次继续"
+  } catch (e) {
+    VPACK.err = 'net';
+  }
+  VPACK.running = false;
+}
+function vpStop() { VPACK.running = false; }
+async function vpDelete() {
+  VPACK.running = false;
+  await idbDrop();
+  LOC.clear();
+  VPACK.local = 0;
+  saveLoc(true);
+}
+
+/* ---------- 播放：Web Audio ----------
+   iPhone 上用 <audio> 播放要等好几百毫秒才出声，Web Audio（先解码再播）几乎立刻出声，所以用它。
+   iOS 的坑（英语站踩过）：
+   - 音频环境必须在"点击的那一刻"创建/唤醒，否则没声音 → ac() 在点击里同步调用
+   - 熄屏/切后台回来，音频环境可能显示"正在运行"其实是哑的 → 闲置超过 20 秒或回到页面，就重建一个
+   - 播系统语音前要关掉音频环境、把 audioSession 还原，否则系统语音会没声音 */
+let WAC = null, WSRC = null, WLAST = 0, AUD_TOK = 0;
+const WBUF = new Map();                                 // 最近播过的 30 条：已解码的声音，重复点更快
+function wacKill() {
+  try { if (WSRC) { WSRC.onended = null; WSRC.stop(); } } catch (e) {}
+  WSRC = null;
+  try { if (WAC) WAC.close(); } catch (e) {}
+  WAC = null;
+}
+function ac() {
+  const now = Date.now();
+  if (WAC && (WAC.state === 'closed' || WAC.state === 'interrupted' || (WLAST && now - WLAST > 20000))) wacKill();
+  if (!WAC) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}  // iOS：AI 语音不受静音键影响
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (C) WAC = new C();
+  }
+  WLAST = now;
+  if (WAC && WAC.state !== 'running') { try { const r = WAC.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  return WAC;
+}
+function sysAudioBack() {                               // 准备播系统语音：把 AI 语音用的音频环境收起来
+  wacKill();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wacKill(); });
+window.addEventListener('pageshow', wacKill);
+
+function stopAllSpeech() {                              // 停掉正在读的（不管是 AI 还是系统语音）
+  AUD_TOK++;
+  try { if (WSRC) { WSRC.onended = null; WSRC.stop(); } } catch (e) {}
+  WSRC = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+async function playClip(id, t, tap) {
+  const tok = ++AUD_TOK;
+  const ctx = ac();                                     // 必须在点击里同步执行（iOS）
+  if (!ctx) { speakSys(t, tap); return; }
+  const done = () => { if (tap && PLAY_BTN === tap) playOff(); };
+  try {
+    let buf = WBUF.get(id);
+    if (!buf) {
+      const bytes = await idbGet(id);                   // 从本机仓库取 mp3 字节
+      if (!bytes) throw new Error('missing');           // 仓库里没有（可能被系统清掉了）
+      buf = await ctx.decodeAudioData(bytes.slice(0));  // 解码成声音（slice：复制一份，原数据不被"用掉"）
+      WBUF.set(id, buf);
+      if (WBUF.size > 30) WBUF.delete(WBUF.keys().next().value);
+    }
+    if (tok !== AUD_TOK) return;                        // 等待期间用户又点了别的：这次就不播了
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.onended = () => { if (WSRC === src) WSRC = null; done(); };
+    WSRC = src;
+    src.start(0);
+  } catch (e) {
+    if (e && e.message === 'missing') { LOC.delete(id); VPACK.local = LOC.size; saveLoc(); }
+    if (tok === AUD_TOK) speakSys(t, tap);              // AI 语音出问题 → 退回系统语音
+  }
+}
+
+/* 系统语音（原来的朗读逻辑，原样保留） */
+function speakSys(t, tap) {
+  if (!('speechSynthesis' in window)) { if (tap && PLAY_BTN === tap) playOff(); return; }
+  sysAudioBack();
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .95; u.pitch = 1;
+  const v = bestVoice(); if (v) u.voice = v;
+  if (tap) {
+    const end = () => { if (PLAY_BTN === tap) playOff(); };
+    u.onend = end; u.onerror = end;
     /* 有些浏览器（如 iOS）偶尔不触发 onend，所以再每 400ms 检查一次是否还在读 */
-    let started=false; PLAY_TIMER=setInterval(()=>{ if(speechSynthesis.speaking) started=true; else if(started||!document.body.contains(tap)) end(); },400);
-    setTimeout(()=>{ if(PLAY_BTN===tap && !speechSynthesis.speaking && !speechSynthesis.pending) end(); },3000);
+    let started = false;
+    PLAY_TIMER = setInterval(() => { if (speechSynthesis.speaking) started = true; else if (started || !document.body.contains(tap)) end(); }, 400);
+    setTimeout(() => { if (PLAY_BTN === tap && !speechSynthesis.speaking && !speechSynthesis.pending) end(); }, 3000);
   }
   speechSynthesis.speak(u);
+}
+
+/* 网站里所有 ▶ 最后都调用这个函数 */
+function speakJa(t) {
+  const tap = PLAY_TAP && Date.now() - PLAY_TAP.t < 800 ? PLAY_TAP.b : null; PLAY_TAP = null;
+  if (tap && tap === PLAY_BTN) { stopAllSpeech(); playOff(); return; }   // 正在读的按钮再点一次：停止
+  stopAllSpeech(); playOff();
+  if (tap) { PLAY_BTN = tap; tap.classList.add('speaking'); }            // ▶ 的跳动动画
+  const id = clipId(t);
+  if (LOC.has(id)) playClip(id, t, tap);               // 本机有 AI 语音
+  else speakSys(t, tap);                                // 没有：系统语音
 }
 
 /* ---------- 动词变形引擎 ----------
@@ -11168,7 +11459,7 @@ const loadGsi = () => new Promise((ok,no)=>{
 });
 let gsiReady=false, favToastT=0; const favBusy={};
 Vue.createApp({
-  data(){ const p=parse(); return { skin:(()=>{ try{ return localStorage.getItem('jlpt-skin')==='washi' ? 'washi' : 'moran'; }catch(_){ return 'moran'; } })(), techOpen:false, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
+  data(){ const p=parse(); return { skin:(()=>{ try{ return localStorage.getItem('jlpt-skin')==='washi' ? 'washi' : 'moran'; }catch(_){ return 'moran'; } })(), techOpen:false, vpOpen:false, vpack:VPACK, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:false, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
     /* N3 页：n3vocab = N3 词表（2046 词）；n3Cats = 分类标签（N3 语法/动词/名词/形容词/副词·其他，再加上能对上的叠词等）；
        n3Cat 当前分类、n3Page 当前页、n3q 搜索框 */
     n3vocab, n3Cats:{gram:'N3 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'},
@@ -11177,6 +11468,8 @@ Vue.createApp({
   computed:{
     art(){ return this.articles[this.idx]; },
     favOn(){ return !!API_BASE; },
+    /* AI 语音包下载进度（百分比，整数） */
+    vpPct(){ const t=this.vpack.total; return t ? Math.min(100, Math.floor(this.vpack.local*100/t)) : (this.vpack.local?100:0); },
     /* 收藏本的默认顺序：按优先级 必读(1) → 优先(2) → 推荐(3) → 没有标签的(4)；同一级里保持收藏时的先后顺序
        （JS 的 sort 是"稳定排序"：优先级相同的两条，排序后还是原来的先后，所以收藏顺序不会被打乱） */
     /* 第二层（小排序）：同一个优先级里，再按语体 口语(0) → 通用(1) → 书面(2) → 职场(3) 排；
@@ -11420,6 +11713,11 @@ Vue.createApp({
       const p=parse(); this.syncArtPage(p); this.route=p.route; this.idx=p.idx; window.scrollTo(0,0);
     },
     say(t){ speakJa(t); },
+    /* ===== AI 语音包（具体逻辑在上面的 vpStart / vpStop / vpDelete）===== */
+    vpToggle(){ this.vpOpen=!this.vpOpen; if(this.vpOpen) vpCheck(); },
+    vpStart(){ vpStart(); },
+    vpStop(){ vpStop(); },
+    vpDelete(){ if(confirm(this.T('删除本机的 AI 语音包？之后会改用系统语音。','AI အသံထုပ်ကို ဖျက်မလား？'))) vpDelete(); },
     /* ===== 登录 ===== */
     toast(m){ this.favToast=m; clearTimeout(favToastT); favToastT=setTimeout(()=>{ this.favToast=''; },2800); },
     async openLogin(){
