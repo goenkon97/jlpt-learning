@@ -713,6 +713,18 @@ html.moran .glv.n3{background:var(--rose);color:var(--rose-t)}
 /* 朗读按钮：浅绿底 + 深绿图标（设计稿同款） */
 html.moran .play{background:var(--sage-l);color:var(--sage-d)}
 html.moran .play.lt{background:var(--chip);color:var(--sage-d)}
+/* 正在朗读时：按钮变成鼠尾草绿底，里面跳动的小竖条是白色（竖条颜色跟随 color） */
+html.moran .play.speaking,
+html.moran .play.lt.speaking{
+  background:var(--sage);
+  color:#fff;
+  animation-name:playRingMoran;      /* 只换光晕动画；时长、循环方式沿用原来 .play.speaking 的设置 */
+}
+/* 向外扩散的光晕：原来的 playRing 写死了和纸的朱红色，所以莫兰迪单独用一个绿色版 */
+@keyframes playRingMoran{
+  0%{box-shadow:0 0 0 0 rgba(110,139,125,.5)}
+  100%{box-shadow:0 0 0 9px rgba(110,139,125,0)}
+}
 /* 优先级标签：必读 = 灰玫瑰，优先 = 米灰，推荐 = 细边框 */
 html.moran .pri.p1{background:var(--rose);color:var(--rose-t)}
 html.moran .pri.p2{background:var(--greige);color:#5c5650}
@@ -765,7 +777,7 @@ html.moran .pager .pg,html.moran .pager .pick{background:var(--card);border-colo
   <template v-if="route==='home'">
     <div class="glow" aria-hidden="true"></div>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v136 · Updated 2026-12-28 12:38<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v137 · Updated 2026-12-28 13:10<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn skinbtn" type="button" @click="skin = skin==='washi' ? 'moran' : 'washi'" :title="'切换皮肤'" aria-label="切换皮肤"><span>{{ skin==='washi' ? '莫兰迪' : '和紙' }}</span></button><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
