@@ -24,6 +24,24 @@
 </script>
 <meta name="color-scheme" content="light dark">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+/* ===== 网页还没准备好时，先藏起来 =====
+   这个网页比较大（约 9 MB），下载要一点时间。没下完之前，Vue 还没开始工作，
+   浏览器不认识 v-if（"满足条件才显示"），会把所有弹窗、提示条原样全画出来，
+   所以以前一打开就冒出技术栈弹窗。
+   现在：没准备好时，里面的东西全部不显示，只显示一句"正在打开…"。 */
+[v-cloak] > *{
+  display:none !important;
+}
+[v-cloak]::before{
+  content:"正在打开…";
+  position:fixed;
+  top:45%;
+  left:0;
+  right:0;
+  text-align:center;
+  font-size:15px;
+  color:#6f6a64;
+}
 /* ===== 技术栈弹窗（首页 Tech Stack 按钮打开）===== */
 .tsbtn{display:inline-flex;align-items:center;gap:4px;margin:0;padding:3px 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:currentColor}
 .tsmask{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -605,6 +623,15 @@ ruby rt{font-size:.52em;color:var(--sub);letter-spacing:0;font-weight:400}
 
 /* ---------- 首页顶部 ---------- */
 html .topline{text-transform:uppercase;text-align:left;font-size:11px;letter-spacing:.18em;color:var(--sub)}
+/* 首页离顶上远一点，不要贴着浏览器的边。只加在首页最上面这一行，其他页面不受影响 */
+html .topline{
+  margin-top:20px;
+}
+@media (min-width:900px){
+  html .topline{
+    margin-top:44px;   /* 电脑屏幕大，多留一点 */
+  }
+}
 html .topline .ver{text-transform:none;color:var(--sub);letter-spacing:.04em}
 html .hname{font-family:var(--serif);font-weight:800;font-size:42px;color:var(--text);letter-spacing:.02em}
 html .tagline{font-family:var(--serif);font-style:normal;font-size:16px;color:#5c5650}
@@ -750,7 +777,9 @@ html .chip{background:var(--chip);color:var(--text)}
 </style>
 </head>
 <body>
-<div id="app" class="wrap">
+<!-- v-cloak：Vue 还没启动时，这个标签上会一直带着 v-cloak；Vue 准备好了会自动把它去掉。
+     上面的样式就靠它，在准备好之前先把下面的内容藏起来。 -->
+<div id="app" class="wrap" v-cloak>
 
   <!-- 技术栈弹窗：首页"Tech Stack"按钮打开，点背景或 × 关闭 -->
     <div class="tsmask" v-if="techOpen" @click.self="techOpen=false"><div class="tsbox" role="dialog" aria-label="技术栈">
@@ -778,7 +807,7 @@ html .chip{background:var(--chip);color:var(--text)}
       aria-hidden="true"
     ><b :style="{ animationDuration: f.sway + 's' }"></b></i>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v142 · Updated 2026-12-28 21:35<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v143 · Updated 2026-12-28 21:45<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
