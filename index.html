@@ -807,7 +807,7 @@ html .chip{background:var(--chip);color:var(--text)}
       aria-hidden="true"
     ><b :style="{ animationDuration: f.sway + 's' }"></b></i>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v143 · Updated 2026-12-28 21:45<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v144 · Updated 2026-12-28 21:55<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
@@ -11776,6 +11776,51 @@ const loadGsi = () => new Promise((ok,no)=>{
   const el=document.createElement('script'); el.src='https://accounts.google.com/gsi/client'; el.async=true; el.onload=ok; el.onerror=no; document.head.appendChild(el);
 });
 let gsiReady=false, favToastT=0; const favBusy={};
+/* ===== 换页面时，停在什么位置 =====
+   以前全交给浏览器自己记。结果首页只要滑下去过一点点，之后每次返回、刷新都停在那里，
+   最上面的版本号和名字就被滚出屏幕，看着像"少了一截"。
+   现在自己管，规则只有两条：
+     ① 首页：永远从最上面开始
+     ② 其他页面（列表、文章）：按返回或刷新时，回到刚才看的地方 */
+try{
+  history.scrollRestoration='manual';   // 告诉浏览器：滚动位置不用你管
+}catch(e){}
+
+const SCROLL_KEY='jlptScroll';          // 存在浏览器里的名字
+let scrollMemo={};                      // 每个页面看到哪里，例如 { '#/n2': 1200 }
+try{
+  // sessionStorage 是标签页自己的小本子：刷新还在，关掉标签页就清空
+  scrollMemo=JSON.parse(sessionStorage.getItem(SCROLL_KEY))||{};
+}catch(e){}
+
+let scrollPage=location.hash;           // 现在正显示的是哪个页面（网址里 # 后面那段）
+
+// 记下现在这个页面看到哪里
+const saveScroll=()=>{
+  scrollMemo[scrollPage]=Math.round(window.scrollY);
+  try{
+    sessionStorage.setItem(SCROLL_KEY,JSON.stringify(scrollMemo));
+  }catch(e){}
+};
+
+// 新页面画好以后，滚到该停的位置。goBack 是 true 表示"返回/刷新"，要回到刚才看的地方
+const placeScroll=(goBack)=>{
+  scrollPage=location.hash;
+  const isHome=parse().route==='home';
+  const top=goBack&&!isHome ? (scrollMemo[scrollPage]||0) : 0;
+  Vue.nextTick(()=>{                    // 等 Vue 把新页面画好，不然滚的还是旧页面
+    window.scrollTo(0,top);
+    // 苹果手机有时会慢一步，又把位置改回去，所以下一帧再滚一次
+    requestAnimationFrame(()=>window.scrollTo(0,top));
+  });
+};
+
+// 切到别的 App、锁屏、刷新、关页面之前，先记一下
+window.addEventListener('pagehide',saveScroll);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) saveScroll();
+});
+
 Vue.createApp({
   data(){ const p=parse(); return { LEAVES, techOpen:false, vpOpen:false, vpack:VPACK, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:true /* 文章的翻译默认打开；点「翻译」按钮可以关 */, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
     /* N3 页：n3vocab = N3 词表（2046 词）；n3Cats = 分类标签（N3 语法/动词/名词/形容词/副词·其他，再加上能对上的叠词等）；
@@ -12022,8 +12067,10 @@ Vue.createApp({
     stars(n){ return ['入门','标准','偏难'][n-1]+' '+'★'.repeat(n)+'☆'.repeat(3-n); },
     go(r){
       const h = r==='home' ? '#/' : '#/'+r;
+      saveScroll();                       // 离开之前，记下这一页看到哪里
       if(location.hash!==h){ history.pushState(null,'',h); }
-      const p=parse(); this.syncArtPage(p); this.route=p.route; this.idx=p.idx; window.scrollTo(0,0);
+      const p=parse(); this.syncArtPage(p); this.route=p.route; this.idx=p.idx;
+      placeScroll(false);                 // 点进新页面：从最上面开始
     },
     say(t){ speakJa(t); },
     /* ===== AI 语音包（具体逻辑在上面的 vpStart / vpStop / vpDelete）===== */
@@ -12210,7 +12257,15 @@ Vue.createApp({
   mounted(){ document.documentElement.classList.toggle('my-on',this.mmOn);
     /* 监听"进行中的请求数"：>0 且持续超过 0.3 秒才显示悬浮框（很快就回来的请求不闪一下）；回到 0 立刻消失 */
     let netT=0; this.$watch(()=>net.n,(n)=>{ clearTimeout(netT); if(n>0){ netT=setTimeout(()=>{ this.netShow=true; },300); } else this.netShow=false; });
-    this.restoreLogin(); window.addEventListener('popstate',()=>{ const p=parse(); this.syncArtPage(p); this.route=p.route; this.idx=p.idx; }); }
+    this.restoreLogin(); 
+    // 按了返回/前进，或者从屏幕边上滑回来
+    window.addEventListener('popstate',()=>{
+      saveScroll();                       // 这时屏幕上还是旧页面，先记下它看到哪里
+      const p=parse(); this.syncArtPage(p); this.route=p.route; this.idx=p.idx;
+      placeScroll(true);
+    });
+    placeScroll(true);                    // 刚打开或刷新：首页到顶，其他页面回到刚才看的地方
+  }
 }).component('word-search', WordSearch).component('ana-panel', AnaPanel).component('verb-page', VerbPage).mount('#app');
 </script>
 
