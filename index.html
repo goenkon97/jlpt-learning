@@ -675,6 +675,51 @@ html .chip{background:var(--chip);color:var(--text)}
 /* 翻页按钮：奶白小块 */
 :root .pager .pg,:root .pager .pick{background:var(--card);border-color:var(--line);color:var(--sage-d)}
 
+/* ---------- 首页：飘落的叶子（红叶 / 樱花瓣 / 银杏 / 竹叶）----------
+   一共 11 片：7 片在文字后面，4 片大一点、淡一点的在文字前面，有远有近才有层次。
+   动画只改位置、角度和透明度，这三样手机算起来最省力，不会卡，也不怎么费电。 */
+.leaf{
+  --show:.7;                 /* 飘到中间时有多明显：0 看不见，1 完全不透明 */
+  position:fixed;            /* 固定在屏幕上，不会把页面撑长，也不跟着页面滚动 */
+  top:0;
+  z-index:-1;                /* 在文字后面 */
+  opacity:0;
+  pointer-events:none;       /* 叶子飘到按钮上也不会挡住点击 */
+  animation:leafFall linear infinite;
+}
+.leaf.front{
+  --show:.45;                /* 在文字前面的要更淡，不影响看字 */
+  z-index:6;
+}
+/* 里面这层才是叶子的图案 */
+.leaf b{
+  display:block;
+  width:100%;
+  height:100%;
+  background:center / contain no-repeat;
+  animation:leafSway ease-in-out infinite alternate;   /* alternate：摇过去再摇回来 */
+}
+.leaf.momiji b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M30.4 43.8Q25.9 45.1 18.6 48.5Q23.7 42.2 22.8 40.5Q18.3 38.7 7.2 34.5Q19.0 33.5 23.6 33.5Q19.3 28.4 12.6 16.4Q23.8 24.3 28.6 29.1Q28.5 20.2 32.0 5.0Q35.5 20.2 35.4 29.1Q40.2 24.3 51.4 16.4Q44.7 28.4 40.4 33.5Q45.0 33.5 56.8 34.5Q45.7 38.7 41.2 40.5Q40.3 42.2 45.4 48.5Q38.1 45.1 33.6 43.8Z' fill='%23c08a7d'/%3E%3Cpath d='M32 38L22.4 45.5M32 38L14.2 35.5M32 38L18.0 22.5M32 38L32.0 14.2M32 38L46.0 22.5M32 38L49.8 35.5M32 38L41.6 45.5M32 38Q33 50 36 60' fill='none' stroke='%23a06c60' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}   /* 红叶 */
+.leaf.sakura b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 58C12 44 10 22 24 7Q29 9 32 15Q35 9 40 7C54 22 52 44 32 58Z' fill='%23e3bfba'/%3E%3Cpath d='M32 54V34M32 46L25 34M32 46L39 34' fill='none' stroke='%23cfa19b' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")}   /* 樱花瓣 */
+.leaf.icho b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 44C24 38 12 34 4 26C10 12 22 8 31 9L32 17L33 9C42 8 54 12 60 26C52 34 40 38 32 44Z' fill='%23cdb27c'/%3E%3Cpath d='M32 42Q31 52 36 61M32 42L15 25M32 42L25 19M32 42L39 19M32 42L49 25' fill='none' stroke='%23ad925c' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")}   /* 银杏 */
+.leaf.sasa b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3C44 20 43 42 32 61C21 42 20 20 32 3Z' fill='%238fa596'/%3E%3Cpath d='M32 9V57' fill='none' stroke='%236e8b7d' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}   /* 竹叶 */
+/* 往下落：开头慢慢出现，快到底时慢慢消失，不会突然冒出来 */
+@keyframes leafFall{
+  0%{transform:translateY(-40px);opacity:0}
+  12%{opacity:var(--show)}
+  85%{opacity:var(--show)}
+  100%{transform:translateY(100vh);opacity:0}
+}
+/* 左右摇摆，同时转一点角度 */
+@keyframes leafSway{
+  from{transform:translateX(-22px) rotate(-50deg)}
+  to{transform:translateX(22px) rotate(60deg)}
+}
+/* 有人看到动的东西会头晕，会在手机里打开"减弱动态效果"。打开了就不放叶子 */
+@media (prefers-reduced-motion:reduce){
+  .leaf{display:none}
+}
+
 /* ===== AI 语音包 ===== */
 .vpbtn{display:inline-flex;align-items:center;gap:5px;margin-left:14px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font:600 13px/1 var(--font);cursor:pointer;vertical-align:middle}
 .vpbtn .vpdot{font-size:11px;color:var(--sub);font-weight:500}
@@ -717,8 +762,18 @@ html .chip{background:var(--chip);color:var(--text)}
     </div></div>
   <!-- ===== HOME ===== -->
   <template v-if="route==='home'">
+    <!-- 首页飘落的叶子：外面的 i 负责往下落，里面的 b 负责左右摇摆和转动，两个动作叠在一起才像真的叶子。
+         每片的位置、大小、快慢写在下面脚本的 LEAVES 里。aria-hidden：只是装饰，读屏软件不用念 -->
+    <i
+      v-for="(f, i) in LEAVES"
+      :key="'leaf' + i"
+      class="leaf"
+      :class="[f.kind, { front: f.front }]"
+      :style="{ left: f.left + '%', width: f.size + 'px', height: f.size + 'px', animationDuration: f.fall + 's', animationDelay: -f.start + 's' }"
+      aria-hidden="true"
+    ><b :style="{ animationDuration: f.sway + 's' }"></b></i>
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v140 · Updated 2026-12-28 15:26<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v141 · Updated 2026-12-28 15:55<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
@@ -10649,6 +10704,28 @@ const bestVoice=()=>{
   VOICE=vs.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0]; return VOICE;
 };
 if('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged',()=>{ VOICE=null; }); }
+/* 首页飘落的叶子：一行就是一片，想多几片就多加几行，想少就删掉几行。
+     kind   哪种：momiji 红叶 / sakura 樱花瓣 / icho 银杏 / sasa 竹叶
+     left   从屏幕左边百分之几的地方落下
+     size   大小（像素）
+     fall   从顶上落到底下要几秒，越大越慢
+     sway   左右摇摆一次要几秒
+     start  一打开页面时已经落了几秒；每片都不同，就不会一起从顶上掉下来
+     front  true = 飘在文字前面；不写 = 从文字后面飘过 */
+const LEAVES = [
+  { kind: 'momiji', left: 6, size: 22, fall: 22, sway: 5, start: 3 },
+  { kind: 'sakura', left: 21, size: 15, fall: 26, sway: 6, start: 15 },
+  { kind: 'sasa', left: 36, size: 20, fall: 21, sway: 4.6, start: 9 },
+  { kind: 'icho', left: 49, size: 19, fall: 25, sway: 5.4, start: 20 },
+  { kind: 'sakura', left: 64, size: 16, fall: 23, sway: 5.8, start: 6 },
+  { kind: 'momiji', left: 79, size: 20, fall: 27, sway: 5.2, start: 18 },
+  { kind: 'sasa', left: 92, size: 20, fall: 20, sway: 4.8, start: 12 },
+  { kind: 'icho', left: 14, size: 24, fall: 17, sway: 4.4, start: 7, front: true },
+  { kind: 'momiji', left: 70, size: 27, fall: 19, sway: 5, start: 2, front: true },
+  { kind: 'sakura', left: 87, size: 19, fall: 18, sway: 4.6, start: 11, front: true },
+  { kind: 'sakura', left: 44, size: 18, fall: 20, sway: 5.2, start: 15, front: true },
+];
+
 /* 播放按钮动效：朗读时给被点的 ▶ 加上 .speaking（跳动的声波 + 外圈波纹），读完或被打断就去掉。
    再点一次正在朗读的按钮 = 停止。 */
 let PLAY_BTN=null, PLAY_TAP=null, PLAY_TIMER=null;
@@ -11666,7 +11743,7 @@ const loadGsi = () => new Promise((ok,no)=>{
 });
 let gsiReady=false, favToastT=0; const favBusy={};
 Vue.createApp({
-  data(){ const p=parse(); return { techOpen:false, vpOpen:false, vpack:VPACK, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:true /* 文章的翻译默认打开；点「翻译」按钮可以关 */, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
+  data(){ const p=parse(); return { LEAVES, techOpen:false, vpOpen:false, vpack:VPACK, userCount, favCat:'all', favLevel:'all', netShow:false, route:p.route, idx:p.idx, q:'', furi:true, showZh:true /* 文章的翻译默认打开；点「翻译」按钮可以关 */, hiGram:true, hiVoc:true, hiN2:true, flashG:null, flashV:null, flashN:null, openAna:{}, copied:null, synonyms, synCats, synMy, synCatsMy:{v:'ကြိယာ',adv:'ကြိယာဝိသေသန',adj:'နာမဝိသေသန',n:'နာမ်',conj:'ဆက်စပ်စကား',exp:'အသုံးအနှုန်း',n2:'N2 အစားထိုးပြောနည်း'}, synCat:'all', synPage:1, sel:{}, grammar, gramCats, gramTag:{n2:'N2',n3:'N3',conj:'接续词',keigo:'敬语',talk:'口语',kan:'语气词',onoma:'叠词',ri:'っり副词'}, gramTagMy:{n2:'N2',n3:'N3',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'စကားပြော',kan:'အာမေဍိတ်',onoma:'ထပ်ဆင့်စကား',ri:'っり ကြိယာဝိသေသန'}, gramCatsMy:{n2:'N2 အဓိက',n3:'N3 အဓိက',conj:'ဆက်စပ်စကား',keigo:'ရိုသေစကား',talk:'နေ့စဉ်စကားပြော',kan:'အာမေဍိတ်・ဝါကျအဆုံး',onoma:'ထပ်ဆင့်စကား・အသံတု',ri:'っり ကြိယာဝိသေသန'}, mmOn:(()=>{try{return localStorage.getItem('mmOn')==='1'}catch(e){return false}})(), gramMy, simMy, gramCat:'all', gramPage:1, simSel:{}, simEx, gq:'', articles, artPage:1, n2vocab, n2My, n2Cats:{gram:'N2 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',syn:'同义词',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'}, n2CatsMy:{gram:'N2 သဒ္ဒါ',v:'ကြိယာ',n:'နာမ်',adj:'နာမဝိသေသန',adv:'ကြိယာဝိသေသန·အခြား',syn:'အစားထိုး ဝေါဟာရ',onoma:'ထပ်စကား',kan:'အဆုံးသတ်စကား',talk:'နေ့စဉ်စကားပြော',ri:'っり ကြိယာဝိသေသန',keigo:'ဂုဏ်ပြုစကား',conj:'ဆက်စပ်စကား'}, n2Cat:'all', n2Page:1, nq:'',
     /* N3 页：n3vocab = N3 词表（2046 词）；n3Cats = 分类标签（N3 语法/动词/名词/形容词/副词·其他，再加上能对上的叠词等）；
        n3Cat 当前分类、n3Page 当前页、n3q 搜索框 */
     n3vocab, n3Cats:{gram:'N3 语法',v:'动词',n:'名词',adj:'形容词',adv:'副词·其他',onoma:'叠词',kan:'语气词',talk:'生活口语',ri:'っり副词',keigo:'敬语',conj:'接续词'},
