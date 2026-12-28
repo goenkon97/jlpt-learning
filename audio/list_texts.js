@@ -52,6 +52,7 @@ const fs = require('fs');
     }
     // 文章：重点词汇（读音 + 例句）、N2 词汇（读音）、本文语法（文型 + 两个例句）
     for (const a of vm.articles) {
+      (a.paras || []).forEach(pa => sayEx(pa.jp));                  // 文章每一段（翻译行里的「朗读这一段」）
       (a.vocab || []).forEach(v => { say(v[1], v[0] !== v[1] ? v[0] + '(' + v[1] + ')' : null); if (v[3]) sayEx(v[3]); });
       (a.n2 || []).forEach(w => say(w[1], w[0] !== w[1] ? w[0] + '(' + w[1] + ')' : null));
       (a.grammar || []).forEach(g => { sayEx(g[0].replace(/〜/g, '')); [2, 4].forEach(k => g[k] && sayEx(g[k])); });
