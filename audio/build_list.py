@@ -18,6 +18,7 @@
 需要：pip3 install fugashi unidic-lite
 """
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -30,6 +31,15 @@ TAGGER = fugashi.Tagger()
 RUBY = re.compile(r'([一-鿿々〆ヶ]+)\(([ぁ-ゖー]+)\)')
 # 网站里的标记：[[重点]]、{{n1:…}} 之类，朗读前要去掉
 MARKS = re.compile(r'\[\[|\]\]|\{\{n?\d+:|\}\}')
+
+
+# read_fix.json：实际听出来 AI 会读错的地方（词典读对了，但 AI 语音读错，比如 塵(ごみ) 读成「ちり」）
+#   always：这些「汉字(读音)」不管出现在哪句，都改用假名交给 AI
+#   only  ：{编号: [第几个注音汉字]}，只有这一句里会读错，只改这一处
+#   text  ：{编号: 文字}，直接指定交给 AI 的文字（比如开头的助词「は」写成「わ」）
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'read_fix.json'), encoding='utf-8') as f:
+    FIX = json.load(f)
+ALWAYS = set(FIX['always'])
 
 
 def norm_key(t):
@@ -78,8 +88,10 @@ def dist(a, b):
     return prev[-1]
 
 
-def tts_text(key, mk):
-    """决定交给 AI 语音的文字。"""
+def tts_text(key, mk, clip_id=''):
+    """决定交给 AI 语音的文字。clip_id = 这条语音的编号，用来查 read_fix.json 里的单独修正。"""
+    if clip_id in FIX['text']:
+        return FIX['text'][clip_id]
     if not mk:
         return key                                   # 没有带汉字的原文（本来就是假名）
     mk = MARKS.sub('', mk)
@@ -87,7 +99,9 @@ def tts_text(key, mk):
     if not spans:
         return key
     target = only_kana(key)                          # 网站认定的正确读音
-    use_kana = [False] * len(spans)                  # 每个注音汉字：True = 换成假名
+    only = FIX['only'].get(clip_id, [])
+    # 每个注音汉字：True = 换成假名。AI 会读错的，一开始就定为假名
+    use_kana = [m.group(0) in ALWAYS or i in only for i, m in enumerate(spans)]
 
     def build():
         parts, last = [], 0
@@ -103,6 +117,8 @@ def tts_text(key, mk):
         return build()                               # 全部汉字都读对了
     # 一个一个试：把某个汉字换成假名，读音更接近就保留这个替换
     for i in range(len(spans)):
+        if use_kana[i]:
+            continue                                 # 已经是假名了
         use_kana[i] = True
         d = dist(reading(build()), target)
         if d < best:
@@ -126,7 +142,7 @@ def main():
         if i in seen:
             continue
         seen.add(i)
-        t = tts_text(key, r[1] if len(r) > 1 else None)
+        t = tts_text(key, r[1] if len(r) > 1 else None, i)
         if t != key:
             mixed += 1
         out.append({'id': i, 'key': key, 'tts': t})

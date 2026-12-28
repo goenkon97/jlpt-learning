@@ -718,7 +718,7 @@ html .chip{background:var(--chip);color:var(--text)}
   <!-- ===== HOME ===== -->
   <template v-if="route==='home'">
     <div class="hero">
-      <div class="topline">Japanese <span class="ver">v138 · Updated 2026-12-28 13:24<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
+      <div class="topline">Japanese <span class="ver">v139 · Updated 2026-12-28 15:03<template v-if="userCount!==null"> · ユーザー {{ userCount }} 人</template></span></div>
       <div class="hero-row">
         <div>
           <h1 class="hname">Goen Kon <span class="tags"><span class="badge">JLPT N2</span><button class="mm-btn" :class="{on:mmOn}" :aria-pressed="mmOn" @click="mmOn=!mmOn" aria-label="ミャンマー語（缅甸语）"><span>ミャンマー語</span><span class="mm-my" lang="my">မြန်မာ</span></button><button class="tagbtn" type="button" @click="openLogin" :aria-label="authUser?'账号':'登录'" :title="authUser?'账号':'登录'"><img v-if="authUser && authUser.picture" :src="authUser.picture" alt="" referrerpolicy="no-referrer"><svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></span></h1>
@@ -10668,6 +10668,11 @@ function playOff(){ if(PLAY_BTN) PLAY_BTN.classList.remove('speaking'); PLAY_BTN
 const AUDB = 'https://audio.goenkon.com/ja/';          // 语音文件所在的地址（R2 桶里的 ja/ 目录）
 const CLIP_DB = 'jlpt_clips';                           // IndexedDB 数据库名
 const CLIP_LS = 'jlpt_clip_ids';                        // localStorage：本机已下载的编号（逗号分隔）
+/* 语音修正版本：发现有的语音读错、重新生成并上传后，就把这个数字加 1。
+   文件名（编号）是按文字算的，修正后文件名不变，手机不知道内容换了，所以要靠版本号来判断：
+   本机记的版本比它小 → 打开网页时自动把修正过的那几条重新下载。 */
+const CLIP_REV = 1;
+const REV_LS = 'jlpt_clip_rev';                         // localStorage：本机语音包已经更新到第几版
 
 /* 编号算法：先把文字规范化（统一 Unicode 写法、去掉空白），再算 FNV-1a 64 位哈希。
    生成 mp3 的 Python 脚本（audio/build_list.py）用的是一模一样的算法，两边才能对上。 */
@@ -10710,6 +10715,16 @@ function idbPut(pairs) {                                // 一次存一批：[[�
     const tx = db.transaction('c', 'readwrite');
     const st = tx.objectStore('c');
     pairs.forEach(p => st.put(p[1], p[0]));
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error || new Error('abort'));
+  }));
+}
+function idbDel(ids) {                                  // 删掉指定的几条（修正语音前，先删本机的旧版）
+  return idbOpen().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('c', 'readwrite');
+    const st = tx.objectStore('c');
+    ids.forEach(id => st.delete(id));
     tx.oncomplete = () => res();
     tx.onerror = () => rej(tx.error);
     tx.onabort = () => rej(tx.error || new Error('abort'));
@@ -10764,7 +10779,8 @@ setTimeout(() => {
   }).catch(() => {}).then(vpAutoStart);      // 对完账再检查：上次没下完就自动接着下
 }, 800);
 
-/* 读服务器上的清单 manifest.txt：第一行「#size 字节数」，后面每行一个编号 */
+/* 读服务器上的清单 manifest.txt：
+   第一行「#size 字节数」；「#fix 版本 编号」表示这条在第几版修正过；其余每行一个编号 */
 async function vpManifest() {
   const ctrl = new AbortController();                   // 请求的"取消按钮"
   const timer = setTimeout(() => ctrl.abort(), 20000);  // 20 秒还没读完就取消，防止网络卡住后一直等
@@ -10778,7 +10794,13 @@ async function vpManifest() {
   }
   const lines = text.split(/\s*\n\s*/).filter(Boolean);
   const sz = lines[0] && lines[0].startsWith('#size') ? +lines.shift().split(/\s+/)[1] || 0 : 0;
-  return { ids: lines.filter(l => !l.startsWith('#')), size: sz };
+  const fix = new Map();                                // 编号 → 在第几版修正过
+  lines.forEach(l => {
+    if (!l.startsWith('#fix ')) return;
+    const [, rev, id] = l.split(' ');
+    fix.set(id, +rev);
+  });
+  return { ids: lines.filter(l => !l.startsWith('#')), size: sz, fix };
 }
 function vpCheck() {                                    // 打开面板时检查一下服务器上有没有语音包
   vpManifest()
@@ -10844,12 +10866,12 @@ function vpSleep(ms) {
 }
 
 /* 下载一个 mp3，返回它的字节。超时或点了暂停时，用 AbortController（请求的"取消按钮"）中断 */
-async function vpFetch(job, id) {
+async function vpFetch(job, id, rev) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), VP_TIMEOUT);
   job.ctrls.add(ctrl);
   try {
-    const r = await fetch(AUDB + id + '.mp3', { cache: 'reload', signal: ctrl.signal });   // reload：不用浏览器的旧缓存
+    const r = await fetch(AUDB + id + '.mp3' + (rev ? '?r=' + rev : ''), { cache: 'reload', signal: ctrl.signal });   // reload：不用浏览器的旧缓存；?r=版本 让中间的缓存服务器也给新文件
     if (!r.ok) {
       const err = new Error('http ' + r.status);
       err.status = r.status;
@@ -10876,8 +10898,26 @@ async function vpSave(batch) {
   saveLoc();
 }
 
+/* 把本机里"已经修正过的旧语音"删掉，这样它们会重新算作"还没下载"，由后面的下载补上新版 */
+async function vpDropOld(fix) {
+  let mine = 0;                                         // 本机语音包现在是第几版（没记过 = 0）
+  try { mine = +localStorage.getItem(REV_LS) || 0; } catch (e) {}
+  const old = [...fix].filter(([id, rev]) => rev > mine && LOC.has(id)).map(([id]) => id);
+  if (old.length) {
+    await idbDel(old);                                  // 先删数据库，成功了再改记录，中途断了下次会重来
+    old.forEach(id => {
+      LOC.delete(id);
+      WBUF.delete(id);                                  // 内存里刚播过的旧版也一起丢掉
+    });
+    VPACK.local = LOC.size;
+    saveLoc(true);
+  }
+  const top = Math.max(mine, ...fix.values());          // 以服务器清单为准：清单还没更新时不记，下次打开再检查
+  try { localStorage.setItem(REV_LS, String(top)); } catch (e) {}
+}
+
 /* 下载一轮，返回这一轮成功存好几个。没下成的不用单独记：外层每轮都会重新对账 */
-async function vpRound(job, todo, missing) {
+async function vpRound(job, todo, missing, fix) {
   let next = 0;                      // 下一个要下的位置
   let bad = 0;                       // 连续失败次数（成功一次就清零）
   let got = 0;
@@ -10904,7 +10944,7 @@ async function vpRound(job, todo, missing) {
         /* 必须先等下载完，再放进 buf，分成两步写。
            如果写成 buf.push([id, await …])，JS 会先记住"现在的 buf"再去等下载；
            等待期间别的搬运工把 buf 存掉、换成了新的，这个文件就会放进旧 buf 里丢失（v134 的 bug） */
-        const bytes = await vpFetch(job, id);
+        const bytes = await vpFetch(job, id, fix.get(id));
         buf.push([id, bytes]);
         bad = 0;
         VPACK.wait = false;
@@ -10929,6 +10969,7 @@ async function vpRound(job, todo, missing) {
 async function vpRun(job) {
   const missing = new Set();         // 清单里有、服务器上却没有的文件
   let ids = [];                      // 服务器清单里的全部编号
+  let fix = new Map();               // 修正过的语音：编号 → 版本
   let todo = null;                   // 还要下的编号；null = 清单还没读到
   let delay = 1000;                  // 失败后等多久再试：1 秒 → 2 → 4 … 最多 30 秒
   while (!job.stop) {
@@ -10940,10 +10981,12 @@ async function vpRun(job) {
         VPACK.size = m.size;
         VPACK.ready = m.ids.length > 0;
         ids = m.ids;
+        fix = m.fix;
+        await vpDropOld(fix);        // 本机里读错的旧版先删掉，下面会重新下载
         todo = ids.filter(id => !LOC.has(id));
         VPACK.wait = false;
       }
-      got = await vpRound(job, todo, missing);
+      got = await vpRound(job, todo, missing, fix);
       todo = ids.filter(id => !LOC.has(id) && !missing.has(id));   // 每轮结束都重新对账：没存进本机的，一个不漏地再下
       if (job.full) {
         VPACK.err = 'full';
@@ -11021,9 +11064,15 @@ window.addEventListener('online', vpResume);
 window.addEventListener('pageshow', vpResume);
 document.addEventListener('visibilitychange', vpResume);
 
-/* 上次没下完网页就被关掉或刷新了：打开后自动接着下（用户自己点过「暂停」的不会） */
+/* 打开网页后，两种情况会自动开始下载：
+   1. 上次没下完网页就被关掉或刷新了（用户自己点过「暂停」的不会）
+   2. 下载过语音包，但有语音修正过（本机版本比 CLIP_REV 小）→ 只重新下载修正的那些和缺的 */
 function vpAutoStart() {
-  try { if (localStorage.getItem(VP_FLAG) === '1') vpStart(); } catch (e) {}
+  try {
+    const unfinished = localStorage.getItem(VP_FLAG) === '1';
+    const outdated = LOC.size > 0 && (+localStorage.getItem(REV_LS) || 0) < CLIP_REV;
+    if (unfinished || outdated) vpStart();
+  } catch (e) {}
 }
 
 /* ---------- 播放：Web Audio ----------

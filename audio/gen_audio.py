@@ -38,8 +38,14 @@ def write_manifest(items):
         if os.path.exists(p):
             ids.append(it['id'])
             size += os.path.getsize(p)
+    # fixed.json：{编号: 第几版修正}。读错后重新生成过的语音记在这里，
+    # 写成「#fix 版本 编号」，网页看到后会把手机里的旧版换成新版
+    fix_path = os.path.join(HERE, 'fixed.json')
+    fixed = json.load(open(fix_path, encoding='utf-8')) if os.path.exists(fix_path) else {}
+    have = set(ids)
+    fix_lines = [f'#fix {rev} {i}' for i, rev in fixed.items() if i in have]
     with open(os.path.join(OUT, 'manifest.txt'), 'w') as f:
-        f.write(f'#size {size}\n' + '\n'.join(ids) + '\n')
+        f.write('\n'.join([f'#size {size}'] + fix_lines + ids) + '\n')
     print(f'manifest.txt：{len(ids)} 条，共 {size / 1048576:.0f} MB')
 
 
